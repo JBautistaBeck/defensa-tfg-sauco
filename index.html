@@ -231,20 +231,24 @@ const NOTES = [["(30 segundos) Buenos días. Mi nombre es Juan Bautista Beck y v
       if(i<N){const c=slides[i].cloneNode(true);c.classList.add('active');c.removeAttribute('data-i');h.appendChild(c);}
       else h.innerHTML='<div style="width:1280px;height:720px;display:flex;align-items:center;justify-content:center;color:#8d8a83;font:40px Inter,Arial,sans-serif">Fin de la presentación</div>';};
     put('p-now',cur); put('p-next',cur+1);
-    document.getElementById('p-cur').textContent=(cur+1)+' / '+N;
+    document.getElementById('p-cur').textContent=(cur+1)+' / '+N+(cur===N-1?' (respaldo)':'');
+    document.querySelector('#p-right .p-label').textContent = cur===N-2 ? 'Siguiente: diapositiva de respaldo (apretá 3 veces para pasar)' : 'Siguiente';
     const n=NOTES[cur]||[]; const el=document.getElementById('p-notes');
     el.textContent=n.join('\n'); el.scrollTop=0; fit();
   }
   function go(i,remote){
     i=Math.min(Math.max(i,0),N-1);
     slides[cur].classList.remove('active'); cur=i; slides[cur].classList.add('active');
-    num.textContent=(cur+1)+' / '+N;
+    gate=0; num.textContent=cur<N-1 ? (cur+1)+' / '+(N-1) : String(cur+1);
     const h='#'+(cur+1)+(isProjection?'-proj':'');
     if(location.hash!==h) history.replaceState(null,'',h);
     renderPresenter();
     if(!remote) broadcast();
   }
-  const next=()=>go(cur+1), prev=()=>go(cur-1);
+  // Last slide is a backup: from the second-to-last slide, advancing needs 3 presses within 3 s
+  let gate=0, gateT=0;
+  const next=()=>{ if(cur===N-2){ const t=Date.now(); if(t-gateT>3000) gate=0; gateT=t; if(++gate<3) return; } go(cur+1); };
+  const prev=()=>go(cur-1);
   function toggleFS(){
     const d=document; if(!d.fullscreenElement) (d.documentElement.requestFullscreen||d.documentElement.webkitRequestFullscreen).call(d.documentElement);
     else (d.exitFullscreen||d.webkitExitFullscreen).call(d);
@@ -260,7 +264,7 @@ const NOTES = [["(30 segundos) Buenos días. Mi nombre es Juan Bautista Beck y v
       case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': e.preventDefault(); next(); break;
       case 'ArrowLeft': case 'ArrowUp': case 'PageUp': case 'Backspace': e.preventDefault(); prev(); break;
       case 'Home': e.preventDefault(); go(0); break;
-      case 'End': e.preventDefault(); go(N-1); break;
+      case 'End': e.preventDefault(); go(N-2); break;
       case 'f': case 'F': e.preventDefault(); toggleFS(); break;
       case 's': case 'S': e.preventDefault(); togglePresenter(); break;
       case 'Escape': if(document.body.classList.contains('presenter')&&!document.fullscreenElement) togglePresenter(); break;
